@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kursor — Autonomous Tab Copilot</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Notification / Permission Banner -->
+    <div id="ui-banner" class="ui-banner" role="alert" hidden>
+      <span id="ui-banner-text" class="ui-banner-text"></span>
+      <button id="ui-banner-close" type="button" class="btn-icon btn-banner-close" aria-label="Dismiss notification">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Dedicated Mic Permission Helper Card (shown in ?micSetup=1 tab) -->
+    <section id="mic-setup-card" class="mic-setup-card" aria-label="Microphone Permission Setup" hidden>
+      <div class="mic-setup-icon" aria-hidden="true">
+        <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+      </div>
+      <div class="mic-setup-copy">
+        <h2 class="mic-setup-title">Enable Voice Input</h2>
+        <p id="mic-setup-status" class="mic-setup-desc">Click Enable Microphone below, then choose Allow on Chrome's permission prompt.</p>
+      </div>
+      <button id="enable-mic-btn" type="button" class="btn btn-primary btn-sm">Enable Microphone</button>
+    </section>
+
+    <!-- One-Time Onboarding Setup View (shown when 0 API keys are configured) -->
+    <main id="onboarding-view" class="onboarding-view" aria-label="Initial API Key Setup" hidden>
+      <section class="onboarding-card">
+        <div class="onboarding-brand">
+          <img src="icons/icon.svg" alt="Kursor" class="onboarding-logo" width="28" height="28">
+          <span class="onboarding-eyebrow">Kursor</span>
+        </div>
+
+        <h1 class="onboarding-title">Welcome to Kursor</h1>
+        <p class="onboarding-subtitle">Add at least one provider API key to launch Kursor's autonomous tab copilot from a calm chat &amp; voice workspace.</p>
+
+        <form id="onboarding-form" class="onboarding-form" novalidate>
+          <!-- Google AI Studio -->
+          <div class="field-block">
+            <label for="onboard-key-gemini" class="field-label">Google AI Studio (Gemini)</label>
+            <div class="key-input-wrap">
+              <input id="onboard-key-gemini" data-onboard-provider="gemini" type="password" class="input mono" placeholder="AIza..." autocomplete="off" spellcheck="false">
+              <button type="button" class="btn-icon toggle-visibility-btn" data-target="onboard-key-gemini" aria-label="Show Gemini API key" aria-pressed="false">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- NVIDIA NIM -->
+          <div class="field-block">
+            <label for="onboard-key-nvidia" class="field-label">NVIDIA NIM</label>
+            <div class="key-input-wrap">
+              <input id="onboard-key-nvidia" data-onboard-provider="nvidia" type="password" class="input mono" placeholder="nvapi-..." autocomplete="off" spellcheck="false">
+              <button type="button" class="btn-icon toggle-visibility-btn" data-target="onboard-key-nvidia" aria-label="Show NVIDIA NIM API key" aria-pressed="false">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- OpenRouter -->
+          <div class="field-block">
+            <label for="onboard-key-openrouter" class="field-label">OpenRouter</label>
+            <div class="key-input-wrap">
+              <input id="onboard-key-openrouter" data-onboard-provider="openrouter" type="password" class="input mono" placeholder="sk-or-..." autocomplete="off" spellcheck="false">
+              <button type="button" class="btn-icon toggle-visibility-btn" data-target="onboard-key-openrouter" aria-label="Show OpenRouter API key" aria-pressed="false">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p id="onboarding-error" class="form-error" role="alert" hidden></p>
+
+          <button id="onboarding-save-btn" type="submit" class="btn btn-primary btn-lg btn-block">
+            <span>Save &amp; Start</span>
+          </button>
+        </form>
+
+        <p class="onboarding-footnote">Auto-failover across active keys is enabled by default. Keys are stored locally in your browser.</p>
+      </section>
+    </main>
+
+    <!-- Main Chat & Voice Workspace (shown once >= 1 API key is saved) -->
+    <div id="workspace-shell" class="workspace-shell" hidden>
+      <!-- Compact Header -->
+      <header class="app-header">
+        <div class="brand-group">
+          <img src="icons/icon.svg" alt="Kursor" class="brand-icon" width="22" height="22">
+          <h1 class="brand-title">Kursor</h1>
+        </div>
+        <div class="header-actions">
+          <button id="close-agent-tabs-btn" type="button" class="btn btn-ghost btn-xs" title="Close Agent Tabs Now" aria-label="Close Agent Tabs Now">Close Tabs</button>
+          <span id="global-status-pill" class="status-pill status-idle" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="global-status-text">IDLE</span>
+          </span>
+          <button id="settings-toggle-btn" type="button" class="btn-icon btn-settings" title="Settings" aria-label="Open Settings" aria-expanded="false" aria-controls="settings-drawer">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Chat Timeline -->
+      <main id="chat-workspace" class="chat-workspace">
+        <!-- Empty Workspace Hero -->
+        <section id="empty-workspace-hero" class="empty-hero" aria-label="Ready to start">
+          <h2 class="empty-hero-title">What should Kursor explore?</h2>
+          <p class="empty-hero-subtitle">Ask a question, speak a command, or pick a saved macro below.</p>
+          <p class="empty-hero-note">Parallel tabs. Calm focus.</p>
+          <div id="quick-skills-strip" class="quick-skills-strip" aria-label="Quick Saved Macros"></div>
+        </section>
+
+        <!-- Active Run Chat Stream -->
+        <div id="chat-stream" class="chat-stream" hidden>
+          <!-- User Goal Bubble -->
+          <article id="user-goal-bubble" class="chat-bubble chat-bubble-user" hidden>
+            <div class="chat-bubble-meta">
+              <span class="chat-role-label">You</span>
+              <span id="user-goal-meta" class="chat-time mono"></span>
+            </div>
+            <p id="user-goal-text" class="chat-goal-text"></p>
+          </article>
+
+          <!-- Live Kursor Progress & Workers -->
+          <article id="swarm-activity-card" class="chat-bubble chat-bubble-assistant" aria-label="Kursor Activity">
+            <div class="swarm-head-row">
+              <div class="swarm-commander-info">
+                <span id="commander-pulse" class="node-pulse pulse-idle" aria-hidden="true"></span>
+                <span class="swarm-role-title">Commander</span>
+                <span id="commander-model-badge" class="pill-chip mono">gemini-4-hydrogen</span>
+              </div>
+              <span id="topology-summary-badge" class="pill-chip pill-chip-accent mono">Standby</span>
+            </div>
+
+            <p id="commander-status-text" class="commander-summary">Awaiting goal decomposition.</p>
+
+            <!-- Active Worker Pills / Cards -->
+            <div id="workers-list" class="workers-stack"></div>
+
+            <!-- Compact Collapsible Step Timeline -->
+            <div class="timeline-section">
+              <div class="timeline-header-row">
+                <button id="timeline-toggle-btn" type="button" class="timeline-toggle" aria-expanded="false" aria-controls="timeline-body">
+                  <svg class="icon-xs chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                  <span class="timeline-label">Activity Log</span>
+                  <span id="timeline-count" class="pill-chip mono">0</span>
+                </button>
+                <button id="clear-timeline-btn" type="button" class="btn-text-xs">Clear</button>
+              </div>
+              <div id="timeline-body" class="timeline-body" hidden>
+                <div id="timeline-list" class="timeline-list" aria-live="polite"></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Human-in-the-Loop Prompt Card (login wall / OTP / CAPTCHA) -->
+          <article id="ask-user-card" class="ask-user-card" aria-label="User Input Required" hidden>
+            <div class="ask-user-head">
+              <div class="ask-user-title-group">
+                <span class="badge badge-warn mono">NEEDS INPUT</span>
+                <h2 class="ask-user-title">Action Required</h2>
+              </div>
+              <span id="ask-user-source" class="pill-chip mono" hidden></span>
+            </div>
+            <p id="ask-user-message" class="ask-user-body"></p>
+            <div class="ask-user-actions">
+              <button id="ask-user-resume-btn" type="button" class="btn btn-primary btn-sm">I'm Done — Resume</button>
+              <button id="ask-user-stop-btn" type="button" class="btn btn-danger btn-sm">Stop Kursor</button>
+            </div>
+          </article>
+
+          <!-- Prominent Final Answer / Error Card -->
+          <article id="final-answer-card" class="final-answer-card" aria-label="Final Answer" hidden>
+            <div class="final-answer-head">
+              <div class="final-answer-title-group">
+                <h2 id="final-answer-title" class="final-answer-title">Final Answer</h2>
+                <span id="final-answer-badge" class="badge badge-success mono">DONE</span>
+              </div>
+              <button id="copy-answer-btn" type="button" class="btn btn-secondary btn-xs">Copy</button>
+            </div>
+            <div id="final-answer-body" class="final-answer-body"></div>
+          </article>
+        </div>
+      </main>
+
+      <!-- Bottom Chat & Voice Composer Bar -->
+      <footer class="composer-dock" aria-label="Goal Input and Controls">
+        <div id="mic-status-hint" class="mic-hint" hidden>
+          <span class="mic-hint-dot" aria-hidden="true"></span>
+          <span>Listening — speak your mission...</span>
+        </div>
+
+        <div class="composer-box">
+          <textarea id="goal-input" class="composer-textarea" rows="1" placeholder="Ask Kursor or tap mic..." aria-label="Mission Goal"></textarea>
+
+          <div class="composer-toolbar">
+            <div class="composer-toolbar-left">
+              <button id="use-current-tab-chip" type="button" class="chip-toggle" aria-pressed="false" title="Run primary worker in the active tab instead of an isolated background tab group">Use Current Tab</button>
+            </div>
+
+            <div class="composer-actions">
+              <button id="mic-btn" type="button" class="btn-icon mic-btn" title="Voice Input (Web Speech API)" aria-label="Voice Input" aria-pressed="false">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" y1="19" x2="12" y2="23"></line>
+                  <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+              </button>
+
+              <div id="active-run-controls" class="active-run-controls" hidden>
+                <button id="pause-resume-btn" type="button" class="btn btn-secondary btn-xs" disabled>
+                  <span id="pause-resume-label">Pause</span>
+                </button>
+                <button id="stop-all-btn" type="button" class="btn btn-danger btn-xs" disabled>
+                  <span>Stop</span>
+                </button>
+              </div>
+
+              <button id="launch-btn" type="button" class="btn btn-send" title="Send Goal" aria-label="Send Goal">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Slide-Over Settings Drawer -->
+    <div id="settings-backdrop" class="drawer-backdrop" hidden></div>
+    <aside id="settings-drawer" class="settings-drawer" aria-label="Kursor Settings" hidden>
+      <div class="drawer-header">
+        <div>
+          <h2 class="drawer-title">Kursor Settings</h2>
+          <p class="drawer-subtitle">API keys, model routing &amp; saved macros</p>
+        </div>
+        <button id="settings-close-btn" type="button" class="btn-icon" aria-label="Close Settings">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-content">
+        <!-- API Keys Section -->
+        <section class="drawer-section" aria-label="API Key Vault">
+          <div class="section-head">
+            <div class="section-title-wrap">
+              <h3 class="section-title">API Keys</h3>
+              <span id="vault-key-count" class="pill-chip mono">0/7</span>
+              <span id="active-providers-badge" class="pill-chip pill-chip-accent mono">0 Providers Ready</span>
+            </div>
+            <button id="test-keys-btn" type="button" class="btn btn-secondary btn-xs">
+              <span>Test Keys</span>
+            </button>
+          </div>
+
+          <div class="vault-list">
+            <div class="vault-row">
+              <div class="vault-row-head">
+                <label for="key-gemini" class="field-label">Google AI Studio (Gemini)</label>
+                <span id="health-pill-gemini" class="latency-pill latency-idle mono">Not tested</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="key-gemini" data-provider="gemini" type="password" class="input mono" placeholder="AIza..." autocomplete="off" spellcheck="false">
+                <button type="button" class="btn-icon toggle-visibility-btn" data-target="key-gemini" aria-label="Show Gemini API key" aria-pressed="false">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="vault-row">
+              <div class="vault-row-head">
+                <label for="key-nvidia" class="field-label">NVIDIA NIM</label>
+                <span id="health-pill-nvidia" class="latency-pill latency-idle mono">Not tested</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="key-nvidia" data-provider="nvidia" type="password" class="input mono" placeholder="nvapi-..." autocomplete="off" spellcheck="false">
+                <button type="button" class="btn-icon toggle-visibility-btn" data-target="key-nvidia" aria-label="Show NVIDIA NIM API key" aria-pressed="false">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="vault-row">
+              <div class="vault-row-head">
+                <label for="key-openrouter" class="field-label">OpenRouter</label>
+                <span id="health-pill-openrouter" class="latency-pill latency-idle mono">Not tested</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="key-openrouter" data-provider="openrouter" type="password" class="input mono" placeholder="sk-or-..." autocomplete="off" spellcheck="false">
+                <button type="button" class="btn-icon toggle-visibility-btn" data-target="key-openrouter" aria-label="Show OpenRouter API key" aria-pressed="false">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="vault-row">
+              <div class="vault-row-head">
+                <label for="key-groq" class="field-label">Groq</label>
+                <span id="health-pill-groq" class="latency-pill latency-idle mono">Not tested</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="key-groq" data-provider="groq" type="password" class="input mono" placeholder="gsk_..." autocomplete="off" spellcheck="false">
+                <button type="button" class="btn-icon toggle-visibility-btn" data-target="key-groq" aria-label="Show Groq API key" aria-pressed="false">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="vault-row">
+              <div class="vault-row-head">
+                <label for="key-mistral" class="field-label">Mistral</label>
+                <span id="health-pill-mistral" class="latency-pill latency-idle mono">Not tested</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="key-mistral" data-provider="mistral" type="password" class="input mono" placeholder="..." autocomplete="off" spellcheck="false">
+                <button type="button" class="btn-icon toggle-visibility-btn" data-target="key-mistral" aria-label="Show Mistral API key" aria-pressed="false">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="vault-row">
+              <div class="vault-row-head">
+                <label for="key-zai" class="field-label">Z.ai (GLM Flash)</label>
+                <span id="health-pill-zai" class="latency-pill latency-idle mono">Not tested</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="key-zai" data-provider="zai" type="password" class="input mono" placeholder="zai-..." autocomplete="off" spellcheck="false">
+                <button type="button" class="btn-icon toggle-visibility-btn" data-target="key-zai" aria-label="Show Z.ai API key" aria-pressed="false">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="vault-row">
+              <div class="vault-row-head">
+                <label for="key-cloudflare-account" class="field-label">Cloudflare Workers AI</label>
+                <span id="health-pill-cloudflare" class="latency-pill latency-idle mono">Not tested</span>
+              </div>
+              <div class="key-input-wrap">
+                <input id="key-cloudflare-account" data-provider="cloudflare" data-key-field="cloudflareAccountId" type="password" class="input mono" placeholder="Account ID..." autocomplete="off" spellcheck="false" aria-label="Cloudflare Account ID">
+                <button type="button" class="btn-icon toggle-visibility-btn" data-target="key-cloudflare-account" aria-label="Show Cloudflare Account ID" aria-pressed="false">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+              <div class="key-input-wrap">
+                <input id="key-cloudflare-token" data-provider="cloudflare" data-key-field="cloudflareApiToken" type="password" class="input mono" placeholder="API Token..." autocomplete="off" spellcheck="false" aria-label="Cloudflare API Token">
+                <button type="button" class="btn-icon toggle-visibility-btn" data-target="key-cloudflare-token" aria-label="Show Cloudflare API Token" aria-pressed="false">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p class="section-footnote">Keys auto-save locally to <code>chrome.storage.local</code>.</p>
+        </section>
+
+        <!-- Role Routing Section -->
+        <section class="drawer-section" aria-label="Role Routing Configuration">
+          <div class="section-head">
+            <h3 class="section-title">Model Routing</h3>
+          </div>
+
+          <div class="routing-stack">
+            <div class="field-block">
+              <label for="commander-model-select" class="field-label">Commander Model</label>
+              <select id="commander-model-select" class="select"></select>
+            </div>
+            <div class="field-block">
+              <label for="worker-model-select" class="field-label">Worker Model</label>
+              <select id="worker-model-select" class="select"></select>
+            </div>
+            <div class="routing-row">
+              <label for="max-workers-select" class="field-label">Max Parallel Tabs</label>
+              <select id="max-workers-select" class="select select-compact mono">
+                <option value="1">1 Tab</option>
+                <option value="2">2 Tabs</option>
+                <option value="3" selected>3 Tabs</option>
+                <option value="4">4 Tabs</option>
+                <option value="5">5 Tabs</option>
+              </select>
+            </div>
+            <label class="switch-label" for="auto-failover-toggle">
+              <input id="auto-failover-toggle" type="checkbox" class="switch-input" checked>
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-text">Auto-Failover Across Active Keys</span>
+            </label>
+            <label class="switch-label" for="multi-model-rotation-toggle">
+              <input id="multi-model-rotation-toggle" type="checkbox" class="switch-input" checked>
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-text">Multi-Model Swarm Rotation</span>
+            </label>
+            <label class="switch-label" for="auto-close-tabs-toggle">
+              <input id="auto-close-tabs-toggle" type="checkbox" class="switch-input" checked>
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-text">Auto-close Kursor Agents tabs on finish</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Saved Skills Macros Section -->
+        <section class="drawer-section" aria-label="Saved Skills Macros">
+          <div class="section-head">
+            <div class="section-title-wrap">
+              <h3 class="section-title">Saved Skills</h3>
+              <span id="skills-count-badge" class="pill-chip mono">0</span>
+            </div>
+            <div class="section-actions">
+              <button id="save-skill-btn" type="button" class="btn btn-ghost btn-xs">Save Goal</button>
+              <button id="export-skills-btn" type="button" class="btn btn-ghost btn-xs">Export</button>
+              <button id="import-skills-btn" type="button" class="btn btn-ghost btn-xs">Import</button>
+              <input id="import-skills-file" type="file" accept=".json,application/json" hidden>
+            </div>
+          </div>
+
+          <div id="save-skill-panel" class="inline-panel" hidden>
+            <div class="inline-panel-row">
+              <input id="save-skill-name-input" type="text" class="input input-sm" placeholder="Macro name (e.g. Price Compare)" maxlength="48">
+              <button id="confirm-save-skill-btn" type="button" class="btn btn-primary btn-xs">Save</button>
+              <button id="cancel-save-skill-btn" type="button" class="btn btn-ghost btn-xs">Cancel</button>
+            </div>
+          </div>
+
+          <div id="import-skills-panel" class="inline-panel" hidden>
+            <div class="import-panel-head">
+              <span class="field-label">Import Skills JSON</span>
+              <button id="choose-import-file-btn" type="button" class="btn btn-secondary btn-xs">Choose .json</button>
+            </div>
+            <textarea id="import-skills-textarea" class="textarea textarea-sm mono" rows="3" placeholder='[{"name":"My Macro","goal":"...","maxWorkers":2}]'></textarea>
+            <div class="inline-panel-actions">
+              <button id="confirm-import-skills-btn" type="button" class="btn btn-primary btn-xs">Import JSON</button>
+              <button id="cancel-import-skills-btn" type="button" class="btn btn-ghost btn-xs">Cancel</button>
+            </div>
+          </div>
+
+          <div id="skills-list" class="skills-list"></div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

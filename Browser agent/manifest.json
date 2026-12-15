@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "Kursor — Autonomous Tab Copilot",
+  "short_name": "Kursor",
+  "version": "1.0.0",
+  "description": "Kursor — Autonomous Tab Copilot with isolated tab groups, Shadow DOM handwritten cursors, and CDP execution.",
+  "permissions": [
+    "sidePanel",
+    "debugger",
+    "activeTab",
+    "tabs",
+    "scripting",
+    "storage",
+    "tabGroups",
+    "alarms"
+  ],
+  "host_permissions": [
+    "<all_urls>",
+    "https://generativelanguage.googleapis.com/*",
+    "https://integrate.api.nvidia.com/*",
+    "https://openrouter.ai/*",
+    "https://api.groq.com/*",
+    "https://api.mistral.ai/*",
+    "https://api.z.ai/*",
+    "https://api.cloudflare.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "Open Kursor",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self';"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/*.woff2"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
+}
